@@ -1,0 +1,10 @@
+node_modules/
+.env*
+*.log
+.DS_Store
+Thumbs.db
+
+# Histórico local do vigia (o de verdade fica no ramo dados)
+/apps/vigia/dados.json
+/dados.json
+*.json.novo

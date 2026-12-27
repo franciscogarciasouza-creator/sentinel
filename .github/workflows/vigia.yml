@@ -1,0 +1,78 @@
+name: Vigia
+
+# Checa os sites de hora em hora e guarda o resultado no ramo "dados".
+# Nunca roda por push nem por pull request.
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+    inputs:
+      simular_queda:
+        description: Simular queda (o site não é visitado)
+        type: choice
+        options: [nenhuma, laflame, noxy-digital]
+        default: nenhuma
+
+permissions: {}
+
+concurrency:
+  group: vigia
+  cancel-in-progress: false
+
+jobs:
+  checar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      resultado: ${{ steps.checar.outputs.resultado }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Checar os sites
+        id: checar
+        env:
+          SIMULAR_QUEDA: ${{ inputs.simular_queda }}
+        run: node apps/vigia/checar.mjs
+
+  # Única tarefa que pode gravar. Não visita os sites e não instala nada: usa o Node que já vem na máquina.
+  gravar:
+    needs: checar
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Baixar o histórico
+        env:
+          CHAVE: ${{ github.token }}
+        run: node apps/vigia/ramo.mjs baixar
+
+      # Este passo lê o resultado que veio de fora, por isso não recebe a chave.
+      - name: Juntar o resultado
+        id: juntar
+        env:
+          RESULTADO: ${{ needs.checar.outputs.resultado }}
+        run: node apps/vigia/gravar.mjs dados.json
+
+      - name: Enviar o histórico
+        env:
+          CHAVE: ${{ github.token }}
+        run: node apps/vigia/ramo.mjs enviar
+
+      # A falha é o aviso: o GitHub manda e-mail. Acontece só quando a queda abre, depois de gravar.
+      - name: Avisar queda nova
+        if: steps.juntar.outputs.queda_nova == 'true'
+        run: echo "::error::Uma queda nova abriu. Veja a página do Sentinel." && exit 1

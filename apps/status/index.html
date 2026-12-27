@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sentinel: os sites estão no ar?</title>
+    <meta name="description" content="Mostra se a LaFlame e o site da Noxy Digital estão no ar e o histórico de quedas.">
+    <meta name="theme-color" content="#f3f0e6" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#14160e" media="(prefers-color-scheme: dark)">
+    <link rel="icon" href="icone.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="estilos.css">
+    <script type="module" src="pagina.mjs"></script>
+  </head>
+  <body>
+    <!--
+      COMO PREENCHER
+
+      1. Estado: troque data-estado e, no mesmo bloco, <use href="#icone-ESTADO">. A cor vem sozinha.
+         Geral:  carregando | sem-dados | indisponivel | no-ar | atencao | fora | nao-conferido | parada
+         Site:   no-ar | atencao | fora | nao-conferido | parada
+         Queda:  aberta (icone-fora) | resolvida (icone-no-ar)
+      2. Quem manda no estado geral, do mais forte ao mais fraco:
+         parada, fora, atencao, nao-conferido, no-ar. Na parada, os dois sites também ficam "parada".
+      3. Texto: preencha cada data-campo com textContent. Nunca com innerHTML.
+      4. Listas: clone os <template> do fim da página para dentro de data-lista.
+      5. data-parte="dados" fica escondida em carregando, sem-dados e indisponivel.
+      6. O botão data-acao="tentar" só aparece em indisponivel.
+      7. Na atualização de 5 em 5 minutos, não volte para "carregando": troque só o que mudou.
+      8. Título da aba: "Tudo no ar · Sentinel", com o mesmo texto do título grande.
+    -->
+    <svg class="folha-de-icones" aria-hidden="true" focusable="false">
+      <symbol id="icone-carregando" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01"/></symbol>
+      <symbol id="icone-sem-dados" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+      <symbol id="icone-indisponivel" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM9.5 11l5 5M14.5 11l-5 5" stroke-width="2.25"/></symbol>
+      <symbol id="icone-no-ar" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5 10-11"/></symbol>
+      <symbol id="icone-atencao" viewBox="0 0 24 24"><path d="M12 4v10M12 19.5v.01"/></symbol>
+      <symbol id="icone-fora" viewBox="0 0 24 24"><path d="M5.5 5.5l13 13M18.5 5.5l-13 13"/></symbol>
+      <symbol id="icone-nao-conferido" viewBox="0 0 24 24"><path d="M7.5 8.5V5h9v6H12v3.5M12 19.5v.01"/></symbol>
+      <symbol id="icone-parada" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
+    </svg>
+
+    <div class="pagina">
+      <header class="topo">
+        <p class="marca">Sentinel</p>
+        <p class="topo__nota">De olho em 2 sites</p>
+      </header>
+
+      <main>
+        <section class="estado" data-estado="carregando" role="status">
+          <div class="estado__pano">
+            <svg class="icone" aria-hidden="true" focusable="false"><use href="#icone-carregando"></use></svg>
+            <div>
+              <p class="simulacao" data-campo="simulacao" hidden>Simulação: é teste nosso, não é queda real</p>
+              <h1 class="estado__titulo" data-campo="titulo">Carregando</h1>
+              <p class="estado__frase" data-campo="frase">Buscando a última checagem dos sites.</p>
+              <p class="estado__frase estado__aviso" data-campo="desatualizada" hidden>Não deu para atualizar agora. O que aparece aqui é da última vez que a página conseguiu buscar.</p>
+              <button class="botao" type="button" data-acao="tentar" hidden>Tentar de novo</button>
+            </div>
+          </div>
+        </section>
+
+        <div data-parte="dados" hidden>
+          <section aria-labelledby="sites-titulo">
+            <h2 class="titulo-secao" id="sites-titulo">Os sites</h2>
+            <ul class="sites__lista" data-lista="sites">
+            </ul>
+          </section>
+
+          <section class="quedas" aria-labelledby="quedas-titulo">
+            <h2 class="titulo-secao" id="quedas-titulo">Quedas</h2>
+            <p class="quedas__vazio" data-parte="sem-quedas">Nenhuma queda registrada até agora.</p>
+            <ul class="quedas__lista" data-lista="quedas" hidden>
+            </ul>
+          </section>
+        </div>
+      </main>
+
+      <noscript><p>Esta página precisa do JavaScript ligado no navegador para buscar as checagens.</p></noscript>
+
+      <footer class="rodape">
+        <p>O Sentinel checa cada site de hora em hora. Uma queda mais curta que isso pode passar sem ser vista.</p>
+        <p>Horários no fuso do seu aparelho. A página se atualiza sozinha a cada 5 minutos.</p>
+      </footer>
+    </div>
+
+    <template id="modelo-site">
+      <li class="site" data-estado="sem-dados">
+        <div class="site__topo">
+          <span class="bandeira"><svg class="icone" aria-hidden="true" focusable="false"><use href="#icone-sem-dados"></use></svg></span>
+          <div>
+            <h3 class="site__nome" data-campo="nome"></h3>
+            <p class="site__estado" data-campo="estado"></p>
+          </div>
+        </div>
+        <dl class="medidas">
+          <div><dt>Resposta</dt><dd data-campo="resposta"></dd></div>
+          <div><dt>Última checagem</dt><dd><time data-campo="checagem"></time></dd></div>
+          <div><dt>Disponibilidade</dt><dd><span data-campo="disponibilidade"></span> <small data-campo="base"></small></dd></div>
+        </dl>
+        <a class="site__link" data-campo="link" href="#" rel="noopener">Abrir o site</a>
+      </li>
+    </template>
+
+    <template id="modelo-queda">
+      <li class="queda" data-estado="aberta">
+        <span class="bandeira"><svg class="icone" aria-hidden="true" focusable="false"><use href="#icone-fora"></use></svg></span>
+        <div>
+          <h3 class="queda__titulo" data-campo="titulo"></h3>
+          <p class="queda__quando" data-campo="quando"></p>
+          <p class="simulacao" data-campo="simulacao" hidden>Simulação: teste nosso, fora da conta</p>
+        </div>
+      </li>
+    </template>
+  </body>
+</html>

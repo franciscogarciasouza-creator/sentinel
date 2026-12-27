@@ -1,0 +1,309 @@
+/*
+  Sentinel · tela pública
+  Ideia visual: bandeira de praia. O salva-vidas troca a bandeira, o Sentinel também.
+  A cor nunca vai sozinha: toda bandeira leva um desenho e uma palavra ao lado.
+
+  Cada data-estado define estas variáveis:
+    --pano      cor da bandeira
+    --tinta     cor do que vai escrito nela
+    --contorno  risco em volta, só onde o pano quase some no fundo
+*/
+
+/* ---------- Cores ---------- */
+
+:root {
+  color-scheme: light dark;
+
+  --fundo: #f3f0e6;
+  --texto: #17190f;
+  --texto-leve: #55584a;
+  --linha: #cbc7b6;
+  --mastro: #17190f;
+  --foco: #17190f;
+
+  --verde: #435622;
+  --verde-tinta: #f8f5ea;
+  --amarela: #e3b23c;
+  --amarela-tinta: #17190f;
+  --vermelha: #a22c1f;
+  --vermelha-tinta: #fdf6ee;
+  --cinza: #4c545a;
+  --cinza-tinta: #fbf9f2;
+  --preta: #17190f;
+  --preta-tinta: #f8f5ea;
+  --neutra: #dfdbca;
+  --neutra-tinta: #17190f;
+
+  --letra: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Só letras que o aparelho já tem. Nada é baixado. */
+  --letra-forte: "Avenir Next Condensed", "Bahnschrift", "Roboto Condensed",
+    "sans-serif-condensed", "Arial Narrow", system-ui, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fundo: #14160e;
+    --texto: #f3f0e6;
+    --texto-leve: #b4b6a5;
+    --linha: #3b3e30;
+    --mastro: #f3f0e6;
+    --foco: #f3f0e6;
+
+    --verde: #9fb865;
+    --verde-tinta: #14160e;
+    --amarela: #e8bc4d;
+    --amarela-tinta: #14160e;
+    --vermelha: #ea5746;
+    --vermelha-tinta: #14160e;
+    --cinza: #aab4ba;
+    --cinza-tinta: #14160e;
+    --preta: #f3f0e6;
+    --preta-tinta: #14160e;
+    --neutra: #33362a;
+    --neutra-tinta: #f3f0e6;
+  }
+}
+
+[data-estado] { --pano: var(--neutra); --tinta: var(--neutra-tinta); --contorno: var(--mastro); }
+[data-estado="no-ar"],
+[data-estado="resolvida"] { --pano: var(--verde); --tinta: var(--verde-tinta); --contorno: transparent; }
+[data-estado="atencao"] { --pano: var(--amarela); --tinta: var(--amarela-tinta); --contorno: var(--mastro); }
+[data-estado="fora"],
+[data-estado="aberta"] { --pano: var(--vermelha); --tinta: var(--vermelha-tinta); --contorno: transparent; }
+[data-estado="nao-conferido"] { --pano: var(--cinza); --tinta: var(--cinza-tinta); --contorno: transparent; }
+[data-estado="parada"] { --pano: var(--preta); --tinta: var(--preta-tinta); --contorno: transparent; }
+
+/* O corte da bandeira apagaria uma borda comum, por isso o contorno é sombra dura. */
+.estado, .bandeira {
+  filter: drop-shadow(0 -2px 0 var(--contorno)) drop-shadow(0 2px 0 var(--contorno)) drop-shadow(2px 0 0 var(--contorno));
+}
+
+/* ---------- Base ---------- */
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--fundo);
+  color: var(--texto);
+  font: 1rem/1.5 var(--letra);
+  overflow-wrap: anywhere;
+}
+
+h1, h2, h3, h4, p, dl, dd, ul { margin: 0; padding: 0; }
+ul { list-style: none; }
+
+.pagina {
+  width: 100%;
+  max-width: 62rem;
+  margin: 0 auto;
+  padding: 0 1rem 2rem;
+}
+
+a, button, summary { -webkit-tap-highlight-color: transparent; }
+
+:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 3px;
+}
+
+.icone {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
+
+.folha-de-icones { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* ---------- Topo ---------- */
+
+.topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 3.5rem;
+}
+
+.marca {
+  font: 800 1.375rem/1 var(--letra-forte);
+  font-stretch: condensed;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.topo__nota { color: var(--texto-leve); font-size: 0.875rem; text-align: right; }
+
+/* ---------- Bandeira grande: o estado geral ---------- */
+
+.estado {
+  border-left: 0.5rem solid var(--mastro);
+  margin-bottom: 1.5rem;
+  padding: 0.5rem 0 1.5rem;
+}
+
+.estado__pano {
+  --corte: 1.25rem;
+  min-height: 13rem;
+  padding: 1.25rem 2.25rem 1.5rem 1.25rem;
+  background: var(--pano);
+  color: var(--tinta);
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--corte)) 50%, 100% 100%, 0 100%);
+}
+
+.estado__pano > .icone { width: 3rem; height: 3rem; margin-bottom: 0.75rem; }
+
+.estado__titulo {
+  max-width: 16ch;
+  font: 800 clamp(2.25rem, 1.4rem + 4vw, 4rem)/1 var(--letra-forte);
+  font-stretch: condensed;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+.estado__frase { max-width: 38rem; margin-top: 0.75rem; font-size: 1.0625rem; }
+.estado__aviso { padding-left: 0.75rem; border-left: 0.25rem solid currentColor; font-weight: 700; }
+
+.botao {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  margin-top: 1rem;
+  padding: 0.75rem 1.25rem;
+  border: 0;
+  border-radius: 0.25rem;
+  background: var(--tinta);
+  color: var(--pano);
+  font: 700 1rem/1.25 var(--letra);
+  cursor: pointer;
+}
+.estado .botao:focus-visible { outline-color: var(--tinta); }
+
+/* Aviso de teste: tracejado, para não parecer queda de verdade nem sem cor. */
+.simulacao {
+  display: inline-block;
+  padding: 0.125rem 0.5rem;
+  border: 2px dashed currentColor;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.estado .simulacao { margin-bottom: 0.75rem; }
+
+/* ---------- Bandeira pequena: cada site e cada queda ---------- */
+
+.bandeira {
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+  border-left: 0.25rem solid var(--mastro);
+}
+.bandeira .icone {
+  width: 100%;
+  height: 2.125rem;
+  padding: 0.375rem 0.625rem 0.375rem 0.25rem;
+  background: var(--pano);
+  color: var(--tinta);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.4375rem) 50%, 100% 100%, 0 100%);
+}
+
+/* ---------- Sites ---------- */
+
+.titulo-secao {
+  font: 800 1.5rem/1.1 var(--letra-forte);
+  font-stretch: condensed;
+}
+
+.sites__lista { display: grid; gap: 1.5rem; margin-top: 1rem; }
+
+.site { border-top: 3px solid var(--texto); padding-top: 1rem; }
+
+.site__topo { display: flex; gap: 0.75rem; align-items: flex-start; }
+.site__nome { font-size: 1.125rem; line-height: 1.25; }
+.site__estado { font-size: 1.125rem; font-weight: 600; line-height: 1.35; }
+
+.medidas { margin-top: 0.75rem; }
+.medidas > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.625rem 0;
+  border-top: 1px solid var(--linha);
+}
+.medidas dt { color: var(--texto-leve); }
+.medidas dd { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.medidas small { display: block; color: var(--texto-leve); font-size: 0.875rem; font-weight: 400; }
+
+.site__link {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--linha);
+  color: var(--texto);
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+}
+
+/* ---------- Quedas ---------- */
+
+.quedas { margin-top: 2.5rem; }
+.quedas__vazio { margin-top: 0.75rem; color: var(--texto-leve); }
+.quedas__lista { margin-top: 1rem; border-top: 3px solid var(--texto); }
+
+.queda {
+  display: flex;
+  gap: 0.75rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--linha);
+}
+.queda__titulo { font-size: 1rem; line-height: 1.4; }
+.queda__quando { color: var(--texto-leve); }
+.queda .simulacao { margin-top: 0.5rem; }
+
+/* ---------- Rodapé ---------- */
+
+.rodape {
+  margin-top: 2.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--linha);
+  color: var(--texto-leve);
+  font-size: 0.9375rem;
+}
+.rodape p { max-width: 42rem; }
+.rodape p + p { margin-top: 0.5rem; }
+
+/* ---------- Telas maiores ---------- */
+
+@media (min-width: 44rem) {
+  .pagina { padding-inline: 2rem; }
+  .estado__pano {
+    --corte: 2.5rem;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 2rem;
+    align-content: center;
+    min-height: 16rem;
+    padding: 2rem 4.5rem 2rem 2rem;
+  }
+  .estado__pano > .icone { width: 6rem; height: 6rem; margin: 0; align-self: center; }
+  .sites__lista { grid-template-columns: 1fr 1fr; gap: 2.5rem; }
+}
+
+/* ---------- Preferências do aparelho ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-estado="carregando"] .icone { animation: respira 1.6s ease-in-out infinite; }
+  @keyframes respira { 50% { opacity: 0.45; } }
+}
+
+/* Alto contraste do Windows: o sistema troca as cores, a borda segura a forma. */
+@media (forced-colors: active) {
+  .estado__pano, .bandeira .icone { border: 2px solid CanvasText; clip-path: none; }
+  .botao { border: 2px solid ButtonText; }
+}
