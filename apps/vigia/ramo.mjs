@@ -15,7 +15,8 @@ const ROBO = {
 const ATALHO = `credential.helper=!f() { echo username=x-access-token; echo "password=$CHAVE"; }; f`;
 
 function git(argumentos, { entrada, comChave = false } = {}) {
-  const antes = comChave && process.env.CHAVE ? ["-c", ATALHO] : [];
+  // O valor vazio desliga os outros guardadores de senha: só o atalho recebe a chave.
+  const antes = comChave && process.env.CHAVE ? ["-c", "credential.helper=", "-c", ATALHO] : [];
   return execFileSync("git", [...antes, ...argumentos], {
     input: entrada,
     encoding: "utf8",

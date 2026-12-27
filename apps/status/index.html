@@ -12,22 +12,6 @@
     <script type="module" src="pagina.mjs"></script>
   </head>
   <body>
-    <!--
-      COMO PREENCHER
-
-      1. Estado: troque data-estado e, no mesmo bloco, <use href="#icone-ESTADO">. A cor vem sozinha.
-         Geral:  carregando | sem-dados | indisponivel | no-ar | atencao | fora | nao-conferido | parada
-         Site:   no-ar | atencao | fora | nao-conferido | parada
-         Queda:  aberta (icone-fora) | resolvida (icone-no-ar)
-      2. Quem manda no estado geral, do mais forte ao mais fraco:
-         parada, fora, atencao, nao-conferido, no-ar. Na parada, os dois sites também ficam "parada".
-      3. Texto: preencha cada data-campo com textContent. Nunca com innerHTML.
-      4. Listas: clone os <template> do fim da página para dentro de data-lista.
-      5. data-parte="dados" fica escondida em carregando, sem-dados e indisponivel.
-      6. O botão data-acao="tentar" só aparece em indisponivel.
-      7. Na atualização de 5 em 5 minutos, não volte para "carregando": troque só o que mudou.
-      8. Título da aba: "Tudo no ar · Sentinel", com o mesmo texto do título grande.
-    -->
     <svg class="folha-de-icones" aria-hidden="true" focusable="false">
       <symbol id="icone-carregando" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01"/></symbol>
       <symbol id="icone-sem-dados" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>

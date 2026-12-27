@@ -41,7 +41,7 @@ Sem servidor, sem banco e sem biblioteca externa: só Node.js, HTML, CSS e JavaS
 ## Segurança
 
 - A tarefa que visita os sites não pode gravar. A que grava não visita os sites nem instala nada.
-- As peças externas da automação ficam presas ao código exato da versão.
+- As ações do GitHub usadas na automação ficam presas ao código exato da versão.
 - Histórico corrompido para a gravação em vez de ser sobrescrito.
 - A página trata tudo como texto e só aceita dados no formato esperado.
 

@@ -112,5 +112,6 @@ botao.addEventListener("click", async () => {
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) atualizar();
 });
+window.addEventListener("online", atualizar);
 setInterval(atualizar, ATUALIZAR_MS);
 atualizar();
