@@ -24,7 +24,7 @@ export const INDISPONIVEL = {
 const SEM_DADOS = {
   estado: "sem-dados",
   titulo: "Ainda sem dados",
-  frase: "A primeira checagem ainda não rodou. Ela acontece de hora em hora.",
+  frase: "A primeira checagem ainda não rodou. Ela pode demorar algumas horas.",
 };
 
 const plural = (n, um, muitos) => `${n.toLocaleString("pt-BR")} ${n === 1 ? um : muitos}`;
