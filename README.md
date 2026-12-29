@@ -2,23 +2,25 @@
 
 Uma página pública que responde a uma pergunta: **os sites estão no ar?**
 
-De hora em hora, o Sentinel visita dois sites, guarda o resultado e mostra o estado atual, a disponibilidade e o histórico de quedas. Quando uma queda começa, o dono recebe um e-mail.
+O Sentinel tenta visitar dois sites uma vez por hora, guarda o resultado e mostra o estado atual, a disponibilidade e o histórico de quedas. Quando a visita do agendamento encontra um site fora do ar, o dono recebe um e-mail.
 
 **Sites vigiados:** [LaFlame](https://laflame-chi.vercel.app) e [Noxy Digital](https://noxydigital.netlify.app).
 
 ## Para quem
 
-- **Dono dos sites:** sabe da queda antes de alguém reclamar.
+- **Dono dos sites:** vê a queda na página e recebe um e-mail.
 - **Quem visita:** vê um monitor funcionando com dados reais, sem conta e sem poder alterar nada.
 
 ## Como funciona
 
 ```mermaid
 flowchart LR
-  A[GitHub Actions, de hora em hora] --> B[Visita os sites]
+  A[Agendamento do GitHub] --> B[Visita os sites]
+  B --> F[Marca a próxima visita]
+  F -->|espera 60 minutos| B
   B --> C[Grava no ramo dados]
   C --> D[A página lê e mostra]
-  C --> E[Queda nova: e-mail do GitHub]
+  C --> E[Site fora do ar: e-mail do GitHub]
 ```
 
 Sem servidor, sem banco e sem biblioteca externa: só Node.js, HTML, CSS e JavaScript.
@@ -30,6 +32,14 @@ Sem servidor, sem banco e sem biblioteca externa: só Node.js, HTML, CSS e JavaS
 | `packages/engines/health` | Confere endereço, certificado e resposta de um site |
 | `.github/workflows` | O agendamento e os testes automáticos |
 
+## Por que uma visita marca a próxima
+
+O agendamento do GitHub pode atrasar ou ser pulado. Aqui, pedindo uma visita por hora, chegavam de 3 a 4 por dia.
+Por isso cada visita pede a seguinte, que espera 60 minutos sem máquina ligada. O agendamento ficou como resgate.
+
+- A espera fica no ambiente `espera-da-visita`, nas configurações do repositório. Sem ela, a corrente para em vez de disparar sem fim.
+- Se outra visita aconteceu há menos de 50 minutos, a que estava marcada termina sem visitar e sem marcar outra.
+
 ## Decisões que evitam alarme falso
 
 - Um site só conta como fora depois de falhar **duas vezes**, com 30 segundos entre elas.
@@ -40,7 +50,7 @@ Sem servidor, sem banco e sem biblioteca externa: só Node.js, HTML, CSS e JavaS
 
 ## Segurança
 
-- A tarefa que visita os sites não pode gravar. A que grava não visita os sites nem instala nada.
+- A tarefa que visita os sites não pode gravar nem disparar nada. A que grava não visita os sites nem instala nada. A que marca a próxima visita não faz nenhuma das duas coisas.
 - As ações do GitHub usadas na automação ficam presas ao código exato da versão.
 - Histórico corrompido para a gravação em vez de ser sobrescrito.
 - A página trata tudo como texto e só aceita dados no formato esperado.
@@ -56,6 +66,8 @@ node --test                 # roda os testes
 
 ## Limites
 
-- Queda mais curta que uma hora pode passar sem ser vista.
-- O GitHub pode atrasar o agendamento e o desliga após 60 dias sem atividade no repositório.
+- Queda entre duas visitas pode passar sem ser vista.
+- Se a corrente de visitas parar, ela só recomeça na próxima visita do agendamento, que pode levar horas. Enquanto isso a página mostra "Checagem parada".
+- O e-mail sai na visita do agendamento, não na marcada pelo robô: também pode levar horas.
+- O GitHub desliga o agendamento após 60 dias sem atividade no repositório.
 - Um site que bloqueie robôs (erro 403 ou 429) conta como fora do ar.

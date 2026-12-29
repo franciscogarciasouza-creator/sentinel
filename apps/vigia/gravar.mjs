@@ -97,7 +97,11 @@ export function gravar(caminho, resultado, agora = new Date()) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const quedaNova = gravar(process.argv[2] ?? "dados.json", process.env.RESULTADO);
-  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `queda_nova=${quedaNova}\n`);
+  const caminho = process.argv[2] ?? "dados.json";
+  const quedaNova = gravar(caminho, process.env.RESULTADO);
+  const quedaAberta = lerArquivo(caminho).quedas.some((queda) => queda.fim === null && !queda.simulacao);
+  if (process.env.GITHUB_OUTPUT) {
+    appendFileSync(process.env.GITHUB_OUTPUT, `queda_nova=${quedaNova}\nqueda_aberta=${quedaAberta}\n`);
+  }
   console.log(quedaNova ? "Gravado. Uma queda nova abriu." : "Gravado.");
 }
