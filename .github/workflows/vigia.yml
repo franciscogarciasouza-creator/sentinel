@@ -1,7 +1,7 @@
 name: Vigia
 
-# Checa os sites cerca de uma vez por hora e guarda o resultado no ramo "dados".
-# O agendamento do GitHub atrasa horas. Por isso cada visita marca a próxima, que espera 60 minutos no ambiente
+# Checa os sites cerca de uma vez a cada 2 horas e guarda o resultado no ramo "dados".
+# O agendamento do GitHub atrasa horas. Por isso cada visita marca a próxima, que espera 120 minutos no ambiente
 # "espera-da-visita", sem máquina ligada. O agendamento recomeça a corrente se ela parar.
 # Nunca roda por push nem por pull request.
 on:

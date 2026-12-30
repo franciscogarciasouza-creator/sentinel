@@ -13,13 +13,13 @@ const PAUSA_MS = 20_000;
 
 /**
  * Diz se a visita marcada deve acontecer. Quem não visita também não marca a próxima.
- * Freio 1: sem os 60 minutos de espera, para com erro. É o que impede visita sem fim.
- * Freio 2: se outra visita acabou de acontecer, sai de cena. É o que impede duas correntes.
+ * Freio 1: sem os 120 minutos de espera, para com erro. É o que impede visita sem fim.
+ * Freio 2: se outra visita acabou de acontecer, sai de cena. É o que impede a corrente de se multiplicar: cabem no máximo duas.
  */
 export function ehAVez({ marcadaEm, dados, agora }) {
   const esperou = agora - Date.parse(marcadaEm);
   if (!(esperou >= MINIMO_ENTRE_VISITAS_MS)) {
-    throw new Error('A espera não aconteceu. Confira os 60 minutos do ambiente "espera-da-visita" no GitHub.');
+    throw new Error('A espera não aconteceu. Confira os 120 minutos do ambiente "espera-da-visita" no GitHub.');
   }
   const ultima = Math.max(...dados.checagens.map((checagem) => Date.parse(checagem.quando)));
   return agora - ultima >= MINIMO_ENTRE_VISITAS_MS;

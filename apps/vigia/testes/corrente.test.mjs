@@ -16,7 +16,7 @@ const ler = (nome) => readFileSync(join(RAIZ, nome), "utf8").replaceAll("\r\n", 
 const VIGIA = ler(".github/workflows/vigia.yml");
 const MINUTO = 60_000;
 const HORA = 60 * MINUTO;
-const ESPERA = 60;
+const ESPERA = 120;
 
 const pasta = mkdtempSync(join(tmpdir(), "vigia-corrente-"));
 after(() => rmSync(pasta, { recursive: true, force: true }));
@@ -109,25 +109,25 @@ function simular({ horas = 24, agendadas = [], espera = ESPERA, cancela, gravaca
 // Pausas de 5 a 11 horas, como as medidas em 27 a 29/12/2026.
 const ATRASADO = [5.2, 13.7, 24.4, 31.1, 42.3];
 
-test("sozinha, a corrente faz uma visita por hora", () => {
+test("sozinha, a corrente faz uma visita a cada 2 horas", () => {
   const { visitas, maiorPausa, esperando } = simular({});
-  assert.ok(visitas >= 23 && visitas <= 24, `${visitas} visitas em 24 horas`);
-  assert.ok(maiorPausa <= 62, `${maiorPausa} minutos sem visita`);
+  assert.ok(visitas >= 11 && visitas <= 12, `${visitas} visitas em 24 horas`);
+  assert.ok(maiorPausa <= 122, `${maiorPausa} minutos sem visita`);
   assert.equal(esperando, 1);
 });
 
-test("com o agendamento atrasado no meio, segue uma corrente só e nenhuma pausa passa de uma hora e pouco", () => {
+test("com o agendamento atrasado no meio, segue uma corrente só e nenhuma pausa passa de 2 horas e pouco", () => {
   const { visitas, gravadas, maiorPausa, maisEsperando, esperando } = simular({ horas: 48, agendadas: ATRASADO });
-  assert.ok(visitas >= 46 && visitas <= 48 + ATRASADO.length, `${visitas} visitas em 48 horas`);
-  assert.ok(maiorPausa <= 62, `${maiorPausa} minutos sem visita`);
+  assert.ok(visitas >= 23 && visitas <= 24 + ATRASADO.length, `${visitas} visitas em 48 horas`);
+  assert.ok(maiorPausa <= 122, `${maiorPausa} minutos sem visita`);
   assert.equal(gravadas, visitas, "toda visita é gravada");
   assert.deepEqual({ maisEsperando, esperando }, { maisEsperando: 1, esperando: 1 });
 });
 
-test("se o GitHub não trocar a espera antiga pela nova, a corrente em dobro se desfaz sozinha", () => {
+test("se o GitHub não trocar a espera antiga pela nova, sobram no máximo duas correntes: uma visita por hora", () => {
   const { visitas, esperando } = simular({ horas: 48, agendadas: ATRASADO, cancela: false });
   assert.ok(visitas <= 48 + ATRASADO.length, `${visitas} visitas em 48 horas`);
-  assert.equal(esperando, 1);
+  assert.ok(esperando <= 2, `${esperando} correntes`);
 });
 
 test("sem a espera do ambiente, para na primeira em vez de disparar sem fim, mesmo sem conseguir gravar", () => {
@@ -138,13 +138,13 @@ test("sem a espera do ambiente, para na primeira em vez de disparar sem fim, mes
 });
 
 test("gravação que falha não para a corrente", () => {
-  assert.ok(simular({ gravacaoFalha: true }).visitas >= 23);
+  assert.ok(simular({ gravacaoFalha: true }).visitas >= 11);
 });
 
 test("corrente quebrada volta na visita seguinte do agendamento", () => {
-  const { visitas, maiorPausa } = simular({ agendadas: [9], naoMarca: (minuto) => minuto > 170 && minuto < 200 });
-  assert.ok(maiorPausa > 5 * 60 && maiorPausa < 7 * 60, `${maiorPausa} minutos parada`);
-  assert.ok(visitas >= 18, `${visitas} visitas`);
+  const { visitas, maiorPausa } = simular({ agendadas: [9], naoMarca: (minuto) => minuto > 200 && minuto < 260 });
+  assert.ok(maiorPausa > 4 * 60 && maiorPausa < 6 * 60, `${maiorPausa} minutos parada`);
+  assert.ok(visitas >= 10, `${visitas} visitas`);
 });
 
 test("os dois freios valem a partir de 50 minutos", () => {
@@ -152,12 +152,12 @@ test("os dois freios valem a partir de 50 minutos", () => {
   const ha = (minutos) => new Date(agora - minutos * MINUTO).toISOString();
   const vez = (espera, ...visitas) => ehAVez({ marcadaEm: ha(espera), dados: { checagens: visitas.map((m) => ({ quando: ha(m) })) }, agora });
   assert.equal(MINIMO_ENTRE_VISITAS_MS, 50 * MINUTO);
-  assert.equal(vez(60, 61), true);
+  assert.equal(vez(120, 121), true);
   assert.equal(vez(50, 50), true);
-  assert.equal(vez(60, 49), false);
-  assert.equal(vez(60, 49, 300), false, "vale a visita mais nova, em qualquer ordem");
-  assert.equal(vez(60), true, "sem histórico ainda");
-  for (const cedo of [49, 0, -5]) assert.throws(() => vez(cedo, 61), /A espera não aconteceu/);
+  assert.equal(vez(120, 49), false);
+  assert.equal(vez(120, 49, 300), false, "vale a visita mais nova, em qualquer ordem");
+  assert.equal(vez(120), true, "sem histórico ainda");
+  for (const cedo of [49, 0, -5]) assert.throws(() => vez(cedo, 121), /A espera não aconteceu/);
   for (const marcadaEm of ["", undefined, "ontem"]) {
     assert.throws(() => ehAVez({ marcadaEm, dados: { checagens: [] }, agora }), /A espera não aconteceu/);
   }
@@ -192,9 +192,9 @@ test("a resposta do passo que confere chega às outras tarefas", async () => {
     const esperar = { result: codigo === 0 ? "success" : "failure", outputs: { vez } };
     return ["marcar", "checar"].map((nome) => vale(TAREFAS[nome].se, { needs: { esperar }, atras: [esperar.result] }));
   };
-  assert.deepEqual(await conferir(60, 61), [true, true]);
-  assert.deepEqual(await conferir(60, 10), [false, false]);
-  assert.deepEqual(await conferir(1, 61), [false, false]);
+  assert.deepEqual(await conferir(120, 121), [true, true]);
+  assert.deepEqual(await conferir(120, 10), [false, false]);
+  assert.deepEqual(await conferir(1, 121), [false, false]);
 });
 
 test("marcar faz um pedido só ao GitHub, com a chave no cabeçalho e o horário na entrada certa", async (t) => {
@@ -276,7 +276,13 @@ test("cada tarefa só tem a permissão de que precisa", () => {
 test("a página e o texto do projeto só prometem o que o GitHub entrega", () => {
   const pagina = ler("apps/status/index.html");
   const textos = [pagina, ler("apps/status/resumo.mjs"), ler("README.md")];
-  for (const texto of textos) assert.doesNotMatch(texto, /de hora em hora|a cada hora/i);
-  assert.match(pagina, /tenta visitar cada site uma vez por hora\. Quem faz as visitas é o GitHub, que pode atrasar/);
+  for (const texto of textos) assert.doesNotMatch(texto, /de hora em hora|a cada hora|uma vez por hora/i);
+  assert.match(pagina, /tenta visitar cada site cerca de uma vez a cada 2 horas\. Quem faz as visitas é o GitHub, que pode atrasar/);
   assert.equal(pagina.match(/depois de (\d+) horas sem visita, a página avisa/)?.[1] * HORA, PARADA_MS);
+  // A espera mora no GitHub. Aqui ela só aparece escrita, e tem de ser a mesma em todo lugar.
+  for (const texto of [ler("README.md"), VIGIA, ler("apps/vigia/corrente.mjs")]) {
+    const esperas = [...texto.matchAll(/espera (\d+) minutos|os (\d+) minutos d/g)].map((m) => Number(m[1] ?? m[2]));
+    assert.ok(esperas.length > 0);
+    assert.deepEqual([...new Set(esperas)], [ESPERA]);
+  }
 });

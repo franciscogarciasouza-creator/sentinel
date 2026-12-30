@@ -2,7 +2,7 @@
 
 Uma página pública que responde a uma pergunta: **os sites estão no ar?**
 
-O Sentinel tenta visitar dois sites uma vez por hora, guarda o resultado e mostra o estado atual, a disponibilidade e o histórico de quedas. Quando a visita do agendamento encontra um site fora do ar, o dono recebe um e-mail.
+O Sentinel tenta visitar dois sites cerca de uma vez a cada 2 horas, guarda o resultado e mostra o estado atual, a disponibilidade e o histórico de quedas. Quando a visita do agendamento encontra um site fora do ar, o dono recebe um e-mail.
 
 **Sites vigiados:** [LaFlame](https://laflame-chi.vercel.app) e [Noxy Digital](https://noxydigital.netlify.app).
 
@@ -17,7 +17,7 @@ O Sentinel tenta visitar dois sites uma vez por hora, guarda o resultado e mostr
 flowchart LR
   A[Agendamento do GitHub] --> B[Visita os sites]
   B --> F[Marca a próxima visita]
-  F -->|espera 60 minutos| B
+  F -->|espera 120 minutos| B
   B --> C[Grava no ramo dados]
   C --> D[A página lê e mostra]
   C --> E[Site fora do ar: e-mail do GitHub]
@@ -35,7 +35,7 @@ Sem servidor, sem banco e sem biblioteca externa: só Node.js, HTML, CSS e JavaS
 ## Por que uma visita marca a próxima
 
 O agendamento do GitHub pode atrasar ou ser pulado. Aqui, pedindo uma visita por hora, chegavam de 3 a 4 por dia.
-Por isso cada visita pede a seguinte, que espera 60 minutos sem máquina ligada. O agendamento ficou como resgate.
+Por isso cada visita pede a seguinte, que espera 120 minutos sem máquina ligada. O agendamento ficou como resgate.
 
 - A espera fica no ambiente `espera-da-visita`, nas configurações do repositório. Sem ela, a corrente para em vez de disparar sem fim.
 - Se outra visita aconteceu há menos de 50 minutos, a que estava marcada termina sem visitar e sem marcar outra.
