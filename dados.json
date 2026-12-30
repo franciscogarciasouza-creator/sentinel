@@ -34,7 +34,9 @@
 {"site":"laflame","quando":"2026-12-30T13:36:37.440Z","estado":"no-ar","ms":569},
 {"site":"noxy-digital","quando":"2026-12-30T13:36:37.440Z","estado":"no-ar","ms":380},
 {"site":"laflame","quando":"2026-12-30T15:37:17.858Z","estado":"no-ar","ms":228},
-{"site":"noxy-digital","quando":"2026-12-30T15:37:17.858Z","estado":"no-ar","ms":261}
+{"site":"noxy-digital","quando":"2026-12-30T15:37:17.858Z","estado":"no-ar","ms":261},
+{"site":"laflame","quando":"2026-12-30T17:37:40.076Z","estado":"no-ar","ms":313},
+{"site":"noxy-digital","quando":"2026-12-30T17:37:40.076Z","estado":"no-ar","ms":261}
 ],"quedas":[
 {"site":"laflame","inicio":"2026-12-27T19:02:37.334Z","fim":"2026-12-27T19:03:48.942Z","simulacao":true}
 ]}
