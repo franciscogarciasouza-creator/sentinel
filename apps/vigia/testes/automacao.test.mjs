@@ -1,11 +1,13 @@
 // Executa os comandos do próprio vigia.yml contra um repositório git local descartável.
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { baixar } from "../ramo.mjs";
 
 const RAIZ = fileURLToPath(new URL("../../../", import.meta.url));
 const ler = (nome) => readFileSync(join(RAIZ, ".github/workflows", nome), "utf8").replaceAll("\r\n", "\n");
@@ -107,12 +109,69 @@ test("histórico corrompido no ramo para a execução e continua como estava", (
   assert.equal(git(REMOTO, "rev-parse", "dados"), antes);
 });
 
-test("servidor fora do alcance para a execução em vez de começar histórico novo", () => {
-  const clone = join(pasta, "sem-servidor");
+/** Baixa numa pasta nova, sem esperar de verdade: "naPausa" recebe o número da pausa. Devolve as pausas pedidas. */
+async function baixarDe(origem, { naPausa, prazo } = {}) {
+  const clone = join(pasta, `download-${++execucoes}`);
   git(pasta, "init", "--quiet", clone);
-  git(clone, "remote", "add", "origin", join(pasta, "nao-existe.git"));
-  const { status } = spawnSync("node", [join(RAIZ, "apps/vigia/ramo.mjs"), "baixar"], { cwd: clone });
-  assert.notEqual(status, 0);
+  git(clone, "remote", "add", "origin", origem);
+  const pausas = [];
+  const daqui = process.cwd();
+  process.chdir(clone);
+  let erro = null;
+  try {
+    await baixar({
+      prazo,
+      pausa: async (ms) => {
+        const vez = pausas.push(ms);
+        naPausa?.(vez, clone);
+      },
+    });
+  } catch (falha) {
+    erro = falha;
+  } finally {
+    process.chdir(daqui);
+  }
+  const arquivo = join(clone, "dados.json");
+  return { pausas, erro, historico: existsSync(arquivo) ? readFileSync(arquivo, "utf8") : null };
+}
+
+test("se a rede falha ao baixar o histórico, tenta de novo e segue com ele inteiro", async () => {
+  // Primeiro o servidor some; depois responde, mas o histórico não desce; na terceira dá certo.
+  const cheio = join(pasta, "cheio");
+  const manco = join(pasta, "manco.git");
+  const gravado = '{"versao":1,"checagens":[],"quedas":[]}\n';
+  git(pasta, "init", "--quiet", "--initial-branch=dados", cheio);
+  writeFileSync(join(cheio, "dados.json"), gravado);
+  git(cheio, "add", ".");
+  git(cheio, "-c", "user.name=teste", "-c", "user.email=teste@example.invalid", "commit", "--quiet", "-m", "historico");
+  git(pasta, "clone", "--quiet", "--bare", cheio, manco);
+  const codigo = git(manco, "rev-parse", "dados:dados.json").trim();
+  const objeto = join(manco, "objects", codigo.slice(0, 2), codigo.slice(2));
+  renameSync(objeto, `${objeto}.fora`);
+  const { pausas, erro, historico } = await baixarDe(join(pasta, "nao-existe.git"), {
+    naPausa: (vez, clone) => (vez === 1 ? git(clone, "remote", "set-url", "origin", `file://${manco.replaceAll("\\", "/")}`) : renameSync(`${objeto}.fora`, objeto)),
+  });
+  assert.equal(erro, null);
+  assert.deepEqual(pausas, [20_000, 20_000]);
+  assert.equal(historico, gravado);
+});
+
+test("servidor fora do alcance ou mudo para a execução na terceira vez, em vez de começar histórico novo", async (t) => {
+  const mudo = createServer(() => {});
+  await new Promise((pronto) => mudo.listen(0, "127.0.0.1", pronto));
+  t.after(() => mudo.close());
+  for (const origem of [join(pasta, "nao-existe.git"), `git://127.0.0.1:${mudo.address().port}/x`]) {
+    const { pausas, erro, historico } = await baixarDe(origem, { prazo: 1500 });
+    assert.ok(erro, origem);
+    assert.deepEqual(pausas, [20_000, 20_000], origem);
+    assert.equal(historico, null);
+  }
+});
+
+test("ramo que ainda não existe não é falha: segue na hora, sem repetir", async () => {
+  const novo = join(pasta, "novo.git");
+  execFileSync("git", ["init", "--quiet", "--bare", novo]);
+  assert.deepEqual(await baixarDe(novo), { pausas: [], erro: null, historico: null });
 });
 
 test("travas da automação", () => {
