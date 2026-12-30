@@ -1,12 +1,14 @@
 // Executa os comandos do próprio vigia.yml contra um repositório git local descartável.
 import assert from "node:assert/strict";
-import { execFileSync, spawnSync } from "node:child_process";
+import processos, { execFileSync, spawnSync } from "node:child_process";
+import { once } from "node:events";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { createServer } from "node:net";
+import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { Worker } from "node:worker_threads";
 import { baixar } from "../ramo.mjs";
 
 const RAIZ = fileURLToPath(new URL("../../../", import.meta.url));
@@ -156,13 +158,49 @@ test("se a rede falha ao baixar o histórico, tenta de novo e segue com ele inte
   assert.equal(historico, gravado);
 });
 
+test("com o servidor mudo do começo ao fim, baixar o histórico desiste antes de acabar o tempo da tarefa", async (t) => {
+  // O git é de mentira: só anota o prazo que recebeu. O download falha sempre, e o pior caso são todos os prazos mais as pausas.
+  const prazos = [];
+  const pausas = [];
+  t.mock.method(processos, "execFileSync", (_, argumentos, { timeout }) => {
+    prazos.push(timeout);
+    if (argumentos.includes("fetch")) throw new Error("servidor mudo");
+    return "";
+  });
+  syncBuiltinESMExports();
+  try {
+    await assert.rejects(baixar({ pausa: async (ms) => pausas.push(ms) }), /servidor mudo/);
+  } finally {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  }
+  assert.equal(prazos.length, 6, "três vezes: perguntar pelo ramo e baixar");
+  for (const prazo of prazos) assert.ok(prazo >= 10_000, `prazo de ${prazo} ms`);
+  const segundos = [...prazos, ...pausas].reduce((soma, ms) => soma + ms, 0) / 1000;
+  const tarefas = VIGIA.split(/\n {2}(?=\w+:\n)/).filter((tarefa) => tarefa.includes("run: node apps/vigia/ramo.mjs baixar"));
+  assert.equal(tarefas.length, 2);
+  for (const tarefa of tarefas) {
+    const limite = Number(tarefa.match(/^ {4}timeout-minutes: (\d+)$/m)[1]) * 60;
+    assert.ok(segundos <= limite - 60, `${segundos} s, e a tarefa acaba em ${limite} s`);
+  }
+});
+
 test("servidor fora do alcance ou mudo para a execução na terceira vez, em vez de começar histórico novo", async (t) => {
-  const mudo = createServer(() => {});
-  await new Promise((pronto) => mudo.listen(0, "127.0.0.1", pronto));
-  t.after(() => mudo.close());
-  for (const origem of [join(pasta, "nao-existe.git"), `git://127.0.0.1:${mudo.address().port}/x`]) {
+  // O servidor mudo vive à parte, porque o git trava este processo. Ele desliga em 10 s: sem o prazo, o teste falha em vez de ficar parado para sempre.
+  const mudo = new Worker(
+    `const servidor = require("node:net").createServer((ligacao) => {
+      ligacao.on("error", () => {});
+      setTimeout(() => ligacao.destroy(), 10_000);
+    });
+    servidor.listen(0, "127.0.0.1", () => require("node:worker_threads").parentPort.postMessage(servidor.address().port));`,
+    { eval: true },
+  );
+  t.after(() => mudo.terminate());
+  const [porta] = await once(mudo, "message");
+  for (const origem of [join(pasta, "nao-existe.git"), `git://127.0.0.1:${porta}/x`]) {
     const { pausas, erro, historico } = await baixarDe(origem, { prazo: 1500 });
     assert.ok(erro, origem);
+    if (origem.startsWith("git:")) assert.equal(erro.code, "ETIMEDOUT", "quem desistiu foi o prazo, não o servidor");
     assert.deepEqual(pausas, [20_000, 20_000], origem);
     assert.equal(historico, null);
   }
