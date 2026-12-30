@@ -1,6 +1,6 @@
 // Abre a página no computador: checa os sites de verdade, grava num arquivo local e mostra o resultado.
 //   node apps/vigia/abrir.mjs
-// Para testar: PORTA, DADOS (outro arquivo), SEM_CHECAR=1 e SIMULAR_QUEDA=laflame.
+// Para testar: PORTA, DADOS (outro arquivo), SEM_CHECAR=1 e SIMULAR_QUEDA=melt.
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { basename, extname, join } from "node:path";

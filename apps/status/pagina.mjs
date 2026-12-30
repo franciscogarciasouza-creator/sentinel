@@ -1,5 +1,5 @@
 // Busca os dados e preenche a tela. Tudo entra como texto, nunca como HTML.
-import { ENDERECO_DOS_DADOS, SITES } from "./configuracao.mjs";
+import { ANTERIORES, ENDERECO_DOS_DADOS, SITES } from "./configuracao.mjs";
 import { validar } from "./dados.mjs";
 import { INDISPONIVEL, resumir } from "./resumo.mjs";
 
@@ -11,6 +11,7 @@ const campo = (dentro, nome) => achar(`[data-campo="${nome}"]`, dentro);
 const quadro = achar(".estado");
 const botao = achar('[data-acao="tentar"]');
 const rotuloDoBotao = botao.textContent;
+const ICONE_DA_QUEDA = { aberta: "fora", resolvida: "no-ar", "nao-conferido": "nao-conferido" };
 
 // Só mexe no que mudou: sem isso, o leitor de tela repetiria tudo a cada 5 minutos.
 function escrever(elemento, texto) {
@@ -45,13 +46,13 @@ function preencherSite(cartao, site) {
 }
 
 function preencherQueda(linha, queda) {
-  pintar(linha, queda.estado, queda.estado === "aberta" ? "fora" : "no-ar");
+  pintar(linha, queda.estado, ICONE_DA_QUEDA[queda.estado]);
   escrever(campo(linha, "titulo"), queda.titulo);
   escrever(campo(linha, "quando"), queda.quando);
   campo(linha, "simulacao").hidden = !queda.simulacao;
 }
 
-function mostrar({ geral, sites = [], quedas = [] }, desatualizada = false) {
+function mostrar({ geral, sites = [], quedas = [], anteriores = [] }, desatualizada = false) {
   pintar(quadro, geral.estado);
   escrever(campo(quadro, "titulo"), geral.titulo);
   escrever(campo(quadro, "frase"), geral.frase);
@@ -71,6 +72,8 @@ function mostrar({ geral, sites = [], quedas = [] }, desatualizada = false) {
   achar('[data-parte="sem-quedas"]').hidden = quedas.length > 0;
   preencherLista("site", sites, preencherSite);
   preencherLista("queda", quedas, preencherQueda);
+  escrever(achar('[data-parte="anteriores"]'), anteriores.join(" "));
+  achar('[data-parte="anteriores"]').hidden = anteriores.length === 0;
 }
 
 async function buscar() {
@@ -100,7 +103,7 @@ async function atualizar() {
   }
   // Se a busca falhar depois de já ter dados, eles continuam na tela com um aviso e a idade conferida de novo:
   // passadas 3 horas sem checagem nova, a página acusa a parada.
-  if (ultimosDados) mostrar(resumir(ultimosDados, SITES), falhou);
+  if (ultimosDados) mostrar(resumir(ultimosDados, SITES, new Date(), ANTERIORES), falhou);
   else mostrar({ geral: INDISPONIVEL });
 }
 

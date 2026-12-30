@@ -13,7 +13,7 @@ const HORA = 3_600_000;
 const COMECO = Date.parse("2026-01-15T12:23:00Z");
 const hora = (n) => new Date(COMECO + n * HORA);
 const checagem = (n, estado, extra = {}) => ({
-  site: "laflame",
+  site: "melt",
   quando: hora(n).toISOString(),
   estado,
   ms: estado === "no-ar" ? 200 : null,
@@ -42,7 +42,7 @@ test("queda abre, continua uma só enquanto dura e fecha, com um aviso só", () 
     checagem(4, "no-ar"),
   );
   assert.deepEqual(quedas, [
-    { site: "laflame", inicio: hora(1).toISOString(), fim: hora(4).toISOString(), simulacao: false },
+    { site: "melt", inicio: hora(1).toISOString(), fim: hora(4).toISOString(), simulacao: false },
   ]);
   assert.deepEqual(avisos, [1]);
 });
@@ -107,7 +107,7 @@ test("limpa o que passou de 90 dias e nunca a queda aberta", () => {
     versao: 1,
     checagens: [checagem(0, "no-ar"), checagem(2 * dia, "no-ar")],
     quedas: [
-      { site: "laflame", inicio: hora(0).toISOString(), fim: hora(1).toISOString(), simulacao: false },
+      { site: "melt", inicio: hora(0).toISOString(), fim: hora(1).toISOString(), simulacao: false },
       { site: "noxy-digital", inicio: hora(0).toISOString(), fim: null, simulacao: false },
     ],
   };
@@ -116,10 +116,26 @@ test("limpa o que passou de 90 dias e nunca a queda aberta", () => {
   assert.deepEqual(dados.quedas.map((queda) => queda.site), ["noxy-digital"]);
 });
 
+test("o histórico de site que deixou de ser vigiado fica inteiro, mesmo depois de 90 dias", () => {
+  const laflame = { site: "laflame" };
+  const antigo = {
+    versao: 1,
+    checagens: [checagem(0, "no-ar", laflame), checagem(1, "fora", laflame)],
+    quedas: [
+      { ...laflame, inicio: hora(-2).toISOString(), fim: hora(-1).toISOString(), simulacao: false },
+      { ...laflame, inicio: hora(1).toISOString(), fim: null, simulacao: false },
+    ],
+  };
+  const depois = 200 * 24;
+  const { dados, quedaNova } = juntar(antigo, [checagem(depois, "no-ar")], hora(depois));
+  assert.deepEqual(validar(dados), { versao: 1, checagens: [...antigo.checagens, checagem(depois, "no-ar")], quedas: antigo.quedas });
+  assert.equal(quedaNova, false);
+});
+
 const resultado = (mudar = {}) => ({
   quando: hora(0).toISOString(),
   resultados: [
-    { site: "laflame", estado: "no-ar", ms: 200, simulacao: false },
+    { site: "melt", estado: "no-ar", ms: 200, simulacao: false },
     { site: "noxy-digital", estado: "fora", ms: null, simulacao: false },
   ],
   ...mudar,
@@ -140,10 +156,10 @@ test("arquivo corrompido para com erro e não é sobrescrito", () => {
     '{"versao":1,"checagens":[',
     "[]",
     '{"versao":2,"checagens":[],"quedas":[]}',
-    '{"versao":1,"checagens":[{"site":"laflame"}],"quedas":[]}',
+    '{"versao":1,"checagens":[{"site":"melt"}],"quedas":[]}',
     JSON.stringify({
       ...vazio(),
-      quedas: [1, 2].map(() => ({ site: "laflame", inicio: hora(0).toISOString(), fim: null, simulacao: false })),
+      quedas: [1, 2].map(() => ({ site: "melt", inicio: hora(0).toISOString(), fim: null, simulacao: false })),
     }),
   ];
   corrompidos.forEach((texto, n) => {
@@ -155,7 +171,7 @@ test("arquivo corrompido para com erro e não é sobrescrito", () => {
 });
 
 test("entrada inválida é recusada antes de tocar no arquivo", () => {
-  const [laflame, noxy] = resultado().resultados;
+  const [melt, noxy] = resultado().resultados;
   const invalidas = [
     undefined,
     "",
@@ -164,12 +180,12 @@ test("entrada inválida é recusada antes de tocar no arquivo", () => {
     "[]",
     JSON.stringify(resultado({ quando: "ontem" })),
     JSON.stringify(resultado({ quando: hora(5).toISOString() })),
-    JSON.stringify(resultado({ resultados: [laflame] })),
-    JSON.stringify(resultado({ resultados: [laflame, laflame] })),
-    JSON.stringify(resultado({ resultados: [laflame, noxy, { ...noxy, site: "intruso" }] })),
-    JSON.stringify(resultado({ resultados: [laflame, { ...noxy, estado: "<b>oi</b>" }] })),
-    JSON.stringify(resultado({ resultados: [laflame, { ...noxy, ms: -1 }] })),
-    JSON.stringify(resultado({ resultados: [laflame, { ...noxy, simulacao: "sim" }] })),
+    JSON.stringify(resultado({ resultados: [melt] })),
+    JSON.stringify(resultado({ resultados: [melt, melt] })),
+    JSON.stringify(resultado({ resultados: [melt, noxy, { ...noxy, site: "intruso" }] })),
+    JSON.stringify(resultado({ resultados: [melt, { ...noxy, estado: "<b>oi</b>" }] })),
+    JSON.stringify(resultado({ resultados: [melt, { ...noxy, ms: -1 }] })),
+    JSON.stringify(resultado({ resultados: [melt, { ...noxy, simulacao: "sim" }] })),
   ];
   const caminho = join(pasta, "intocado.json");
   for (const texto of invalidas) assert.throws(() => gravar(caminho, texto, hora(0)));

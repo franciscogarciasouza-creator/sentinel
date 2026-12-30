@@ -185,7 +185,7 @@ test("a resposta do passo que confere chega às outras tarefas", async () => {
   const ha = (minutos) => new Date(Date.now() - minutos * MINUTO).toISOString();
   const [, saida] = TAREFAS.esperar.texto.match(/^ {6}vez: \$\{\{ (.+) \}\}$/m);
   const conferir = async (espera, ultima) => {
-    const checagens = [{ site: "laflame", quando: ha(ultima), estado: "no-ar", ms: 100 }];
+    const checagens = [{ site: "melt", quando: ha(ultima), estado: "no-ar", ms: 100 }];
     writeFileSync(join(pasta, "dados.json"), JSON.stringify({ versao: 1, checagens, quedas: [] }));
     const { codigo, steps } = await rodarPasso("esperar", "apps/vigia/corrente.mjs", { "inputs.marcada_em": ha(espera) });
     const vez = new Function("steps", `return ${saida}`)(steps);
@@ -241,7 +241,7 @@ test("a visita do agendamento avisa a queda que já estava aberta; a do robô s�
   const quando = (minutos) => new Date(Date.now() - minutos * MINUTO).toISOString();
   const avisos = [...TAREFAS.gravar.texto.matchAll(/^ {8}if: (.+)\n {8}run: .+ && exit 1$/gm)].map(([, condicao]) => condicao);
   const visita = async (minutos, estado, simulacao = false) => {
-    const resultados = ["laflame", "noxy-digital"].map((site, n) => ({ site, estado: n ? "no-ar" : estado, ms: null, simulacao: !n && simulacao }));
+    const resultados = ["melt", "noxy-digital"].map((site, n) => ({ site, estado: n ? "no-ar" : estado, ms: null, simulacao: !n && simulacao }));
     const RESULTADO = JSON.stringify({ quando: quando(minutos), resultados });
     const { codigo, tudo, steps } = await rodarPasso("gravar", "apps/vigia/gravar.mjs", { "needs.checar.outputs.resultado": RESULTADO });
     assert.equal(codigo, 0, tudo);
@@ -254,6 +254,11 @@ test("a visita do agendamento avisa a queda que já estava aberta; a do robô s�
   assert.deepEqual(await visita(20, "no-ar"), [false, false]);
   assert.deepEqual(await visita(10, "fora", true), [true, true]);
   assert.deepEqual(await visita(5, "fora", true), [false, false], "teste de queda não vira lembrete");
+
+  const semFim = { site: "laflame", inicio: quando(60), fim: null, simulacao: false };
+  writeFileSync(join(pasta, "dados.json"), JSON.stringify({ versao: 1, checagens: [], quedas: [semFim] }));
+  assert.deepEqual(await visita(4, "no-ar"), [false, false], "site que não é mais vigiado não avisa para sempre");
+  assert.deepEqual(await visita(3, "fora"), [true, true], "e não esconde a queda de um site de agora");
 });
 
 test("cada tarefa só tem a permissão de que precisa", () => {

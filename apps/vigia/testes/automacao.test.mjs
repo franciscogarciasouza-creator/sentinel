@@ -49,7 +49,7 @@ function executar(minuto, estado, { simulacao = false, antesDeEnviar } = {}) {
     RESULTADO: JSON.stringify({
       quando,
       resultados: [
-        { site: "laflame", estado, ms: null, simulacao },
+        { site: "melt", estado, ms: null, simulacao },
         { site: "noxy-digital", estado: "no-ar", ms: 200, simulacao: false },
       ],
     }),

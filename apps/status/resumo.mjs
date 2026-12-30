@@ -14,6 +14,7 @@ const ESTADO_DO_SITE = {
   fora: "Fora do ar",
   "nao-conferido": "Não conferido",
   parada: "Sem checagem recente",
+  "sem-dados": "Ainda sem checagem",
 };
 
 export const INDISPONIVEL = {
@@ -82,6 +83,7 @@ function dizerOutros(sites) {
     atencao: (nome) => `${nome} está no ar, com atenção.`,
     "nao-conferido": (nome) => `${nome}: não conferido.`,
     fora: (nome) => `${nome} está em teste de queda.`,
+    "sem-dados": (nome) => `${nome}: ainda sem checagem.`,
   };
   return sites.map((site) => frases[site.estado](site.nome)).join(" ");
 }
@@ -115,7 +117,7 @@ function resumirGeral(sites, ultima, agora) {
       comAtencao.length === 1
         ? `${nomes(comAtencao)} abre, mas está lenta ou com aviso no certificado de segurança.`
         : `${nomes(comAtencao)} abrem, mas com lentidão ou aviso no certificado de segurança.`;
-    const outros = dizerOutros(semAtencao.filter((site) => site.estado === "nao-conferido"));
+    const outros = dizerOutros(semAtencao.filter((site) => site.estado !== "no-ar"));
     return { estado: "atencao", titulo: "No ar, com atenção", frase: `${comeco} ${outros}`.trim() };
   }
   const [semConferir, conferidos] = grupo((site) => site.estado === "nao-conferido");
@@ -127,6 +129,14 @@ function resumirGeral(sites, ultima, agora) {
       estado: "nao-conferido",
       titulo: `${nomes(semConferir)}: não conferido`,
       frase: `A checagem deu erro do nosso lado. ${queda} ${dizerOutros(conferidos)}`.trim(),
+    };
+  }
+  const [novos, jaVisitados] = grupo((site) => site.estado === "sem-dados");
+  if (novos.length) {
+    return {
+      estado: "sem-dados",
+      titulo: `${nomes(novos)}: ainda sem checagem`,
+      frase: `A primeira visita pode demorar algumas horas. ${dizerOutros(jaVisitados)}`.trim(),
     };
   }
   return {
@@ -145,6 +155,9 @@ function resumirQueda(queda, site, agora) {
   if (!aberta) {
     const duracao = dizerDuracao(Date.parse(queda.fim) - Date.parse(queda.inicio));
     quando = `Durou cerca de ${duracao}. De ${inicio} a ${dizerHorario(queda.fim, agora)}.`;
+  } else if (site.encerrado) {
+    titulo = `${site.nome}: ${tipo} sem fim confirmado`;
+    quando = `Começou ${inicio}. O site deixou de ser vigiado antes de dar para saber se acabou.`;
   } else if (site.estado === "fora") {
     titulo = queda.simulacao ? `${site.nome}: queda simulada aberta` : `${site.nome}: fora do ar agora`;
     quando = `Começou ${inicio}. Já dura cerca de ${dizerDuracao(agora - Date.parse(queda.inicio))}.`;
@@ -153,16 +166,28 @@ function resumirQueda(queda, site, agora) {
     titulo = `${site.nome}: ${tipo} sem fim confirmado`;
     quando = `Começou ${inicio}. Falta uma checagem para saber se acabou.`;
   }
-  return { estado: aberta ? "aberta" : "resolvida", titulo, quando, simulacao: queda.simulacao };
+  // Só site vigiado agora pode ter queda aberta.
+  const semFim = site.encerrado ? "nao-conferido" : "aberta";
+  return { estado: aberta ? semFim : "resolvida", titulo, quando, simulacao: queda.simulacao };
 }
 
-export function resumir(dados, sites, agora = new Date()) {
-  const vistos = sites.map((site) => {
+/** Site que deixou de ser vigiado: conta própria e só o que já estava gravado, nunca se está no ar agora. */
+function resumirAnterior({ nome, checagens, ultima }, agora) {
+  const { disponibilidade, base } = medirDisponibilidade(checagens);
+  return (
+    `${nome}: vigia encerrada. A última checagem foi ${dizerHorario(ultima.quando, agora, " às ")}. ` +
+    `Disponibilidade até lá: ${disponibilidade.toLowerCase()} (${base.toLowerCase()}), fora da conta dos sites de agora.`
+  );
+}
+
+export function resumir(dados, sites, agora = new Date(), anteriores = []) {
+  const lerSite = (site) => {
     const checagens = dados.checagens.filter((checagem) => checagem.site === site.id);
     const ultima = checagens.reduce((maior, item) => (!maior || item.quando > maior.quando ? item : maior), null);
     const quedaAberta = dados.quedas.find((queda) => queda.site === site.id && queda.fim === null);
     return { ...site, checagens, ultima, quedaAberta };
-  });
+  };
+  const vistos = sites.map(lerSite);
   const horarios = vistos.flatMap((site) => (site.ultima ? [site.ultima.quando] : [])).sort();
   if (horarios.length === 0) return { geral: SEM_DADOS, sites: [], quedas: [] };
 
@@ -173,7 +198,7 @@ export function resumir(dados, sites, agora = new Date()) {
   const relogioErrado = agora - Date.parse(horarios.at(-1)) < -FOLGA_DO_RELOGIO_MS;
 
   const prontos = vistos.map((site) => {
-    let estado = site.ultima?.estado ?? "nao-conferido";
+    let estado = site.ultima?.estado ?? "sem-dados";
     if (relogioErrado) estado = "nao-conferido";
     if (parada) estado = "parada";
     const simulacao = estado === "fora" && site.quedaAberta?.simulacao === true;
@@ -208,10 +233,15 @@ export function resumir(dados, sites, agora = new Date()) {
     geral = resumirGeral(prontos, ultima, agora);
   }
 
-  const porId = new Map(sites.map((site, posicao) => [site.id, prontos[posicao]]));
+  const porId = new Map([
+    ...anteriores.map((site) => [site.id, { ...site, encerrado: true }]),
+    ...sites.map((site, posicao) => [site.id, prontos[posicao]]),
+  ]);
+  const abertaAgora = (queda) => queda.fim === null && !porId.get(queda.site).encerrado;
   const quedas = dados.quedas
     .filter((queda) => porId.has(queda.site))
-    .sort((a, b) => (b.fim === null) - (a.fim === null) || b.inicio.localeCompare(a.inicio))
+    .sort((a, b) => abertaAgora(b) - abertaAgora(a) || b.inicio.localeCompare(a.inicio))
     .map((queda) => resumirQueda(queda, porId.get(queda.site), agora));
-  return { geral, sites: prontos, quedas };
+  const encerrados = anteriores.map(lerSite).filter((site) => site.ultima);
+  return { geral, sites: prontos, quedas, anteriores: encerrados.map((site) => resumirAnterior(site, agora)) };
 }

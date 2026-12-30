@@ -1,12 +1,13 @@
 // Junta o resultado da checagem ao dados.json. Não acessa a internet.
 import { appendFileSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { SITES } from "../status/configuracao.mjs";
+import { ANTERIORES, SITES } from "../status/configuracao.mjs";
 import { validar, validarChecagem, vazio } from "../status/dados.mjs";
 
 const DIA_MS = 86_400_000;
 const GUARDAR_DIAS = 90;
 const FOLGA_DO_RELOGIO_MS = 10 * 60_000;
+const temSite = (lista, id) => lista.some((site) => site.id === id);
 
 /** A entrada vem de outra tarefa: confere tudo e exige um resultado por site vigiado. */
 export function lerResultado(texto, agora, sites = SITES) {
@@ -69,12 +70,13 @@ export function juntar(atual, novas, agora) {
     }
   }
 
+  // O histórico de site que não é mais vigiado não cresce: fica inteiro.
   const limite = new Date(agora.getTime() - GUARDAR_DIAS * DIA_MS).toISOString();
   return {
     dados: {
       versao: 1,
-      checagens: checagens.filter((checagem) => checagem.quando >= limite),
-      quedas: quedas.filter((queda) => queda.fim === null || queda.fim >= limite),
+      checagens: checagens.filter((checagem) => checagem.quando >= limite || temSite(ANTERIORES, checagem.site)),
+      quedas: quedas.filter((queda) => queda.fim === null || queda.fim >= limite || temSite(ANTERIORES, queda.site)),
     },
     quedaNova,
   };
@@ -99,7 +101,10 @@ export function gravar(caminho, resultado, agora = new Date()) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const caminho = process.argv[2] ?? "dados.json";
   const quedaNova = gravar(caminho, process.env.RESULTADO);
-  const quedaAberta = lerArquivo(caminho).quedas.some((queda) => queda.fim === null && !queda.simulacao);
+  // Queda que ficou sem fim num site que não é mais vigiado não avisa ninguém: nada a fecharia.
+  const quedaAberta = lerArquivo(caminho).quedas.some(
+    (queda) => queda.fim === null && !queda.simulacao && temSite(SITES, queda.site),
+  );
   if (process.env.GITHUB_OUTPUT) {
     appendFileSync(process.env.GITHUB_OUTPUT, `queda_nova=${quedaNova}\nqueda_aberta=${quedaAberta}\n`);
   }

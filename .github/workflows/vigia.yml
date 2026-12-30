@@ -12,7 +12,7 @@ on:
       simular_queda:
         description: Simular queda (o site não é visitado)
         type: choice
-        options: [nenhuma, laflame, noxy-digital]
+        options: [nenhuma, melt, noxy-digital]
         default: nenhuma
       marcada_em:
         description: Deixe em branco. Quem preenche é o robô.
