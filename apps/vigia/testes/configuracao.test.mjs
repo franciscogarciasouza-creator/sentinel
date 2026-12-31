@@ -31,6 +31,7 @@ test("o rodapé tem o aviso de privacidade, com contato e links, e o texto longo
   const aVista = rodape.replace(inteiro, "");
   for (const parte of [
     "Privacidade: esta página não usa cookies, não pede nada e não guarda dados de quem visita.",
+    "Responsável: Chico Garcia, pessoa física.",
     "Contato: meltlabsgc@gmail.com.",
   ]) {
     assert.ok(aVista.includes(parte), `falta à vista no rodapé: ${parte}`);
