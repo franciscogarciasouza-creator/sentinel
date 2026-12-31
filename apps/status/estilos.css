@@ -277,6 +277,7 @@ a, button, summary { -webkit-tap-highlight-color: transparent; }
 }
 .rodape p { max-width: 42rem; }
 .rodape p + p { margin-top: 0.5rem; }
+.rodape a { color: inherit; text-underline-offset: 0.2em; }
 
 /* ---------- Telas maiores ---------- */
 

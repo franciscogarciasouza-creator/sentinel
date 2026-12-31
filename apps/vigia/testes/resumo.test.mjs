@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { setImmediate } from "node:timers/promises";
 import { ANTERIORES, SITES } from "../../status/configuracao.mjs";
 import { validar } from "../../status/dados.mjs";
 import { dizerHorario, medirDisponibilidade, resumir } from "../../status/resumo.mjs";
@@ -128,6 +129,39 @@ test("site que deixou de ser vigiado aparece à parte e não muda nada nos de ag
   ]);
   assert.deepEqual(quedas.map((item) => [item.estado, item.titulo]), [["resolvida", "LaFlame: queda resolvida"]]);
   assert.deepEqual(antes.anteriores, [], "sem histórico, sem linha");
+});
+
+// Faz as vezes do navegador: cada peça da página só guarda o que pagina.mjs escreve nela.
+class Peca {
+  dataset = {};
+  textContent = "";
+  children = [];
+  #partes = new Map();
+  querySelector(seletor) {
+    if (!this.#partes.has(seletor)) this.#partes.set(seletor, new Peca());
+    return this.#partes.get(seletor);
+  }
+  get content() {
+    return { firstElementChild: { cloneNode: () => new Peca() } };
+  }
+  append(peca) {
+    this.children.push(peca);
+  }
+  setAttribute() {}
+  addEventListener() {}
+}
+
+test("a página escreve na tela que a vigia da LaFlame foi encerrada", async (t) => {
+  t.after(() => ["document", "window"].forEach((nome) => delete globalThis[nome]));
+  Object.assign(globalThis, { document: new Peca(), window: new Peca() });
+  t.mock.method(globalThis, "setInterval", () => {});
+  const checagens = [uma("laflame", "no-ar", 4000), ...dupla("no-ar", "no-ar")];
+  t.mock.method(globalThis, "fetch", async () => Response.json({ versao: 1, checagens, quedas: [] }));
+  await import("../../status/pagina.mjs");
+  await setImmediate();
+  const linha = document.querySelector('[data-parte="anteriores"]');
+  assert.match(linha.textContent, /^LaFlame: vigia encerrada\./);
+  assert.equal(linha.hidden, false);
 });
 
 test("queda sem fim de site que deixou de ser vigiado não vira queda de agora", () => {

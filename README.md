@@ -34,6 +34,8 @@ Sem servidor, sem banco e sem biblioteca externa: só Node.js, HTML, CSS e JavaS
 | `packages/engines/health` | Confere endereço, certificado e resposta de um site |
 | `.github/workflows` | O agendamento e os testes automáticos |
 
+De onde vêm o ícone, os sinais, o visual e as letras: [CREDITOS.md](CREDITOS.md).
+
 ## Por que uma visita marca a próxima
 
 O agendamento do GitHub pode atrasar ou ser pulado. Aqui, pedindo uma visita por hora, chegavam de 3 a 4 por dia.

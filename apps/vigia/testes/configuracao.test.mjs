@@ -25,6 +25,21 @@ test("toda parte que a página preenche existe no HTML", () => {
   for (const parte of partes) assert.ok(pagina.includes(parte), parte);
 });
 
+test("o rodapé avisa sobre privacidade e leva às políticas de quem entrega a página", () => {
+  const [rodape] = pagina.replace(/<!--[\s\S]*?-->/g, "").match(/<footer class="rodape">[\s\S]*<\/footer>/);
+  const [aviso] = rodape.match(/<p>Privacidade: .+<\/p>/) ?? [""];
+  for (const parte of [
+    "não usa cookies",
+    "não guarda dados de quem visita",
+    "endereço de internet (IP)",
+    'href="https://vercel.com/legal/',
+    'href="https://docs.github.com/pt/site-policy/privacy-policies/',
+    "meltlabsgc@gmail.com",
+  ]) {
+    assert.ok(aviso.includes(parte), `falta no aviso: ${parte}`);
+  }
+});
+
 // Trava da publicação: endereço provisório ou com barra no fim não passa.
 test("o endereço da Melt já é o de verdade (TROCAR em apps/status/configuracao.mjs)", () => {
   for (const { url } of SITES) assert.match(url, /^https:\/\/(?!.*\.invalid)[a-z0-9.-]+\.[a-z]+$/);
