@@ -25,18 +25,25 @@ test("toda parte que a página preenche existe no HTML", () => {
   for (const parte of partes) assert.ok(pagina.includes(parte), parte);
 });
 
-test("o rodapé avisa sobre privacidade e leva às políticas de quem entrega a página", () => {
+test("o rodapé tem o aviso de privacidade, com contato e links, e o texto longo começa fechado", () => {
   const [rodape] = pagina.replace(/<!--[\s\S]*?-->/g, "").match(/<footer class="rodape">[\s\S]*<\/footer>/);
-  const [aviso] = rodape.match(/<p>Privacidade: .+<\/p>/) ?? [""];
+  const [inteiro] = rodape.match(/<details>\s*<summary>Ler o aviso de privacidade inteiro<\/summary>[\s\S]+<\/details>/) ?? [""];
+  const aVista = rodape.replace(inteiro, "");
   for (const parte of [
-    "não usa cookies",
-    "não guarda dados de quem visita",
-    "endereço de internet (IP)",
-    'href="https://vercel.com/legal/',
-    'href="https://docs.github.com/pt/site-policy/privacy-policies/',
-    "meltlabsgc@gmail.com",
+    "Privacidade: esta página não usa cookies, não pede nada e não guarda dados de quem visita.",
+    "Contato: meltlabsgc@gmail.com.",
   ]) {
-    assert.ok(aviso.includes(parte), `falta no aviso: ${parte}`);
+    assert.ok(aVista.includes(parte), `falta à vista no rodapé: ${parte}`);
+  }
+  for (const parte of [
+    "endereço de internet (IP)",
+    'href="https://vercel.com/legal/privacy-notice"',
+    'href="https://docs.github.com/pt/site-policy/privacy-policies/github-general-privacy-statement"',
+    "apagada em até 6 meses",
+    "LGPD (art. 18)",
+    'href="https://www.gov.br/anpd"',
+  ]) {
+    assert.ok(inteiro.includes(parte), `falta no aviso inteiro: ${parte}`);
   }
 });
 
