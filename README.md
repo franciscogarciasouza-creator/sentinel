@@ -4,7 +4,7 @@ Uma página pública que responde a uma pergunta: **os sites estão no ar?**
 
 O Sentinel tenta visitar dois sites cerca de uma vez a cada 2 horas, guarda o resultado e mostra o estado atual, a disponibilidade e o histórico de quedas. Quando a visita do agendamento encontra um site fora do ar, o dono recebe um e-mail.
 
-**Sites vigiados:** Melt e [Noxy Digital](https://noxydigital.netlify.app). Os endereços ficam em `apps/status/configuracao.mjs`.
+**Sites vigiados:** [Melt](https://melt-loja.vercel.app) e [Noxy Digital](https://noxydigital.netlify.app). Os endereços ficam em `apps/status/configuracao.mjs`.
 
 A LaFlame foi vigiada antes da Melt. O histórico dela continua guardado e aparece à parte, fora da conta dos sites de agora.
 

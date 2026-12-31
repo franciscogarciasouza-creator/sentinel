@@ -1,7 +1,6 @@
 // Lugar único dos sites vigiados e do endereço do histórico. A página e o vigia leem daqui.
 
-// TROCAR quando a Melt estiver no ar. É o único lugar com o endereço dela: um teste reprova enquanto for o provisório.
-const ENDERECO_DA_MELT = "https://melt-ainda-sem-endereco.invalid";
+const ENDERECO_DA_MELT = "https://melt-loja.vercel.app";
 
 export const SITES = [
   { id: "melt", nome: "Melt", url: ENDERECO_DA_MELT },

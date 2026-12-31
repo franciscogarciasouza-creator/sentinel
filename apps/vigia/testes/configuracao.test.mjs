@@ -25,7 +25,7 @@ test("toda parte que a página preenche existe no HTML", () => {
   for (const parte of partes) assert.ok(pagina.includes(parte), parte);
 });
 
-// Trava da publicação: reprova de propósito até o endereço provisório ser trocado.
+// Trava da publicação: endereço provisório ou com barra no fim não passa.
 test("o endereço da Melt já é o de verdade (TROCAR em apps/status/configuracao.mjs)", () => {
   for (const { url } of SITES) assert.match(url, /^https:\/\/(?!.*\.invalid)[a-z0-9.-]+\.[a-z]+$/);
 });
